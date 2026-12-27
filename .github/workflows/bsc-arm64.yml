@@ -11,7 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         layout: [compose.yaml, compose.host.yaml]
-        offset: [0, 6]
+        # The first encryption can finish before the next ten-second health probe.
+        offset: [5, 6, 7, 8]
     env:
       LAYOUT: ${{ matrix.layout }}
       OFFSET: ${{ matrix.offset }}
@@ -59,9 +60,9 @@ jobs:
           if [[ $LAYOUT = compose.host.yaml ]]; then test -S socket/sdk.sock; fi
           dump > start.json
           cat start.json
+          printf 'host=%s runner=%s engine=%s offset=%s\n' "$(uname -m)" "$RUNNER_ARCH" "$(docker info --format '{{.Architecture}}')" "$OFFSET"
           sleep "$OFFSET"
           docker exec -i "$cid" node --input-type=module <<'JS' | tee proof.json
-          // Run with docker exec -i <daemon> node --input-type=module < bsc-grpc.mjs
           import assert from "node:assert/strict";
           import { randomUUID, createHash } from "node:crypto";
           import { credentials } from "@grpc/grpc-js";
